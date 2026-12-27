@@ -157,6 +157,11 @@ UDEV_EXPORT udev_device *udev_device_new_from_devnum(udev *u, char type, dev_t d
   if (type != 'c') return wrap(u, nullptr);
   for (auto &i : scan_all())
     if (i->devnum == devnum) return wrap(u, i);
+  // An fd opened through a cloning driver (illumos-evdev) has its own minor;
+  // map it back to the node it was opened through.
+  if (dev_t node = opensun_udev::evdev_canonical_devnum(devnum); node != devnum)
+    for (auto &i : scan_all())
+      if (i->devnum == node) return wrap(u, i);
   return wrap(u, nullptr);
 }
 UDEV_EXPORT udev_device *udev_device_new_from_subsystem_sysname(udev *u, const char *subsystem,

@@ -37,7 +37,7 @@ devices; `src/registry.cc` lists them. Add a file there to add a subsystem.
 | Subsystem | Source on illumos | Notes |
 |---|---|---|
 | `drm` | `/dev/dri/card*`, `renderD*` | PCI parent with `boot_vga`; cards tagged `master-of-seat` |
-| `input` | `/dev/input/event*` | for evdev-style input drivers (none in illumos yet) |
+| `input` | `/dev/input/event*` (+ `/dev/input/evdev-info`) | evdev devices, classified like udev's input_id (`ID_INPUT_KEYBOARD`, `_MOUSE`, `_TOUCHPAD`, ...). Uses illumos-evdev's world-readable info node so unprivileged enumeration works; falls back to opening the node. Maps illumos-evdev clone-minor devnums back to their node. |
 | `sound` | `/dev/sound/N`, `/dev/dsp*`, `/dev/mixer*` | OSS-style; cardN with dsp/mixer children |
 | `block` | `/dev/dsk/cXtYdZp0` (+ `sN`, `pN`) | disks and partitions |
 | `net` | `/dev/net/*` | GLDv3 datalinks; no device node, `INTERFACE` set |

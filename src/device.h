@@ -31,6 +31,10 @@ struct Device {
 };
 using DevicePtr = std::shared_ptr<Device>;
 
+// illumos-evdev clone minors (CLONE_BIT | node << 16 | id) to the event node's
+// devnum; other devnums are returned unchanged. (providers/input.cc)
+dev_t evdev_canonical_devnum(dev_t devnum);
+
 struct Provider {
   const char *name;       // for OPENSUN_UDEV_DEBUG output
   const char *subsystem;  // the udev subsystem it reports
