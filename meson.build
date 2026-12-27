@@ -1,4 +1,4 @@
-project('libudev-opensun', 'cpp', version: '0.4.0',
+project('libudev-opensun', 'cpp', version: '0.4.1',
   default_options: ['cpp_std=c++17', 'warning_level=2'])
 # The udev ABI level reported to consumers' pkg-config version checks.
 udev_version = '254'
@@ -22,3 +22,4 @@ import('pkgconfig').generate(lib, name: 'libudev', filebase: 'libudev', version:
   description: 'libudev API for illumos (libudev-opensun)')
 udev_list = executable('udev-list', 'udev-list.cc', link_with: lib, install: true)
 test('udev-list', udev_list)
+test('enumerate-match', executable('enumerate-match', 'tests/enumerate-match.cc', link_with: lib))

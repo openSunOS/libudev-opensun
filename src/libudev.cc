@@ -14,6 +14,7 @@
 #include <deque>
 #include <dirent.h>
 #include <fcntl.h>
+#include <fnmatch.h>
 #include <map>
 #include <memory>
 #include <string>
@@ -66,6 +67,7 @@ struct udev_enumerate {
   udev *ctx;
   std::vector<std::string> subsystems, nosubsystems, sysnames, tags;
   std::map<std::string, std::string> props;
+  std::string parent;  // syspath: match it and its descendants
   std::vector<std::string> results;
   List list;
 };
@@ -338,7 +340,10 @@ UDEV_EXPORT int udev_enumerate_add_match_tag(udev_enumerate *e, const char *t) {
   if (e && t) e->tags.push_back(t);
   return 0;
 }
-UDEV_EXPORT int udev_enumerate_add_match_parent(udev_enumerate *, udev_device *) { return 0; }
+UDEV_EXPORT int udev_enumerate_add_match_parent(udev_enumerate *e, udev_device *p) {
+  if (e && p) e->parent = p->info->syspath;
+  return 0;
+}
 UDEV_EXPORT int udev_enumerate_add_match_is_initialized(udev_enumerate *) { return 0; }
 UDEV_EXPORT int udev_enumerate_add_syspath(udev_enumerate *e, const char *p) {
   if (e && p) e->results.push_back(p);
@@ -346,20 +351,27 @@ UDEV_EXPORT int udev_enumerate_add_syspath(udev_enumerate *e, const char *p) {
 }
 UDEV_EXPORT int udev_enumerate_scan_devices(udev_enumerate *e) {
   if (!e) return -EINVAL;
+  // Like udev: subsystem, sysname and property matches are shell globs.
   auto in = [](const std::vector<std::string> &v, const std::string &s) {
     for (auto &x : v)
-      if (x == s) return true;
+      if (fnmatch(x.c_str(), s.c_str(), 0) == 0) return true;
+    return false;
+  };
+  auto under = [](const auto &d, const std::string &syspath) {
+    for (auto p = d; p; p = p->parent)
+      if (p->syspath == syspath) return true;
     return false;
   };
   for (auto &i : scan_all()) {
     if (!e->subsystems.empty() && !in(e->subsystems, i->subsystem)) continue;
     if (in(e->nosubsystems, i->subsystem)) continue;
     if (!e->sysnames.empty() && !in(e->sysnames, i->sysname)) continue;
+    if (!e->parent.empty() && !under(i, e->parent)) continue;
     bool ok = true;
     for (auto &t : e->tags) ok = ok && in(i->tags, t);
     for (auto &[k, v] : e->props) {
       auto it = i->props.find(k);
-      ok = ok && it != i->props.end() && (v.empty() || it->second == v);
+      ok = ok && it != i->props.end() && (v.empty() || fnmatch(v.c_str(), it->second.c_str(), 0) == 0);
     }
     if (ok) e->results.push_back(i->syspath);
   }
